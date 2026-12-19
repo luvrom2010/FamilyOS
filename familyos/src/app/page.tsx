@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 const modules = [
   {
@@ -69,7 +70,7 @@ export default function Home() {
             <div>
               <h1 className="text-xl font-bold">FamilyOS</h1>
               <p className={`text-xs ${theme.secondary}`}>
-                TAREAS PERSONALES
+                ORGANIZACIÓN PERSONAL
               </p>
             </div>
           </div>
@@ -79,13 +80,20 @@ export default function Home() {
           </p>
 
           <nav className="space-y-2">
-            <div className="rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-3 font-medium text-white">
-              ▦ Página Principal
-            </div>
 
-            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+            <Link
+              href="/"
+              className="block rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-3 font-medium text-white"
+            >
+              ▦ Página Principal
+            </Link>
+
+            <Link
+              href="/agenda"
+              className={`block rounded-xl px-4 py-3 transition ${theme.secondary} ${theme.hover}`}
+            >
               ◷ Agenda
-            </div>
+            </Link>
 
             <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
               ♡ Salud
@@ -102,14 +110,17 @@ export default function Home() {
             <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
               ↗ Automatizaciones
             </div>
+
           </nav>
 
           <div className="mt-auto">
             <div className={`rounded-xl border p-4 ${theme.card}`}>
               <p className="font-semibold">FamilyOS</p>
+
               <p className={`mt-1 text-xs ${theme.secondary}`}>
                 Tu espacio personal y familiar.
               </p>
+
               <p className="mt-3 text-xs text-violet-500">
                 Versión 0.1.0
               </p>
@@ -151,6 +162,7 @@ export default function Home() {
             <article className={`rounded-2xl border p-6 ${theme.card}`}>
               <div className="flex items-center justify-between">
                 <p className={theme.secondary}>Citas próximas</p>
+
                 <span className="rounded-xl bg-blue-500/10 p-3 text-xl text-blue-500">
                   ◷
                 </span>
@@ -166,6 +178,7 @@ export default function Home() {
             <article className={`rounded-2xl border p-6 ${theme.card}`}>
               <div className="flex items-center justify-between">
                 <p className={theme.secondary}>Tareas pendientes</p>
+
                 <span className="rounded-xl bg-violet-500/10 p-3 text-xl text-violet-500">
                   ✓
                 </span>
@@ -187,7 +200,7 @@ export default function Home() {
             </h3>
 
             <p className={`mt-1 text-sm ${theme.secondary}`}>
-              Opciones De Administración Familiar 
+              Opciones de organización personal
             </p>
           </div>
 
@@ -220,7 +233,7 @@ export default function Home() {
 
           {/* PIE DE PAGINA */}
           <footer className={`mt-12 border-t pt-6 text-center text-xs ${theme.secondary} ${darkMode ? "border-slate-800" : "border-slate-200"}`}>
-            FamilyOS © 2026 · Sistema de gestión personal y familiar
+            FamilyOS © 2026 · Sistema de gestión personal
           </footer>
 
         </section>

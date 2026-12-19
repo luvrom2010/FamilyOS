@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 interface Evento {
   id: number;
@@ -119,12 +120,26 @@ export default function AgendaPage() {
 
   return (
     <main className="min-h-screen bg-slate-950 p-8 text-white">
-      <h1 className="mb-2 text-3xl font-bold">Mi Agenda</h1>
 
-      <p className="mb-8 text-slate-400">
-        Organiza tus citas y actividades.
-      </p>
+      {/* ENCABEZADO */}
+      <header className="mb-8">
+        <h1 className="mb-4 text-3xl font-bold">
+          Mi Agenda
+        </h1>
 
+        <Link
+          href="/"
+          className="inline-block rounded-lg bg-violet-600 px-5 py-3 font-semibold text-white transition hover:bg-violet-500"
+        >
+          ← Volver al Dashboard
+        </Link>
+
+        <p className="mt-5 text-slate-400">
+          Organiza tus citas y actividades.
+        </p>
+      </header>
+
+      {/* FORMULARIO */}
       <section className="mb-8 max-w-xl space-y-4 rounded-xl bg-slate-900 p-6">
         <h2 className="text-xl font-semibold">
           {editandoId !== null ? "Editar evento" : "Nuevo evento"}
@@ -177,13 +192,16 @@ export default function AgendaPage() {
         </div>
       </section>
 
+      {/* LISTA DE EVENTOS */}
       <section className="max-w-xl space-y-4">
         <h2 className="text-xl font-semibold">
           Mis eventos ({eventos.length})
         </h2>
 
         {cargando ? (
-          <p className="text-slate-400">Cargando eventos...</p>
+          <p className="text-slate-400">
+            Cargando eventos...
+          </p>
         ) : eventosOrdenados.length === 0 ? (
           <p className="text-slate-400">
             Todavía no tienes eventos.
@@ -194,7 +212,9 @@ export default function AgendaPage() {
               key={evento.id}
               className="rounded-xl bg-slate-900 p-5"
             >
-              <h3 className="text-lg font-bold">{evento.titulo}</h3>
+              <h3 className="text-lg font-bold">
+                {evento.titulo}
+              </h3>
 
               <p className="text-slate-300">
                 {evento.fecha} · {evento.hora}
@@ -225,6 +245,7 @@ export default function AgendaPage() {
           ))
         )}
       </section>
+
     </main>
   );
 }
