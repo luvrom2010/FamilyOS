@@ -80,7 +80,7 @@ export default function Home() {
 
           <nav className="space-y-2">
             <div className="rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-3 font-medium text-white">
-              ▦ Dashboard
+              ▦ Página Principal
             </div>
 
             <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
@@ -187,7 +187,7 @@ export default function Home() {
             </h3>
 
             <p className={`mt-1 text-sm ${theme.secondary}`}>
-              Administra la información de tu familia.
+              Opciones De Administración Familiar 
             </p>
           </div>
 
