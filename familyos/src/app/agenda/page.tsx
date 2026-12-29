@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import ActivarNotificaciones from "@/components/ActivarNotificaciones";
 
 interface Evento {
   id: number;
@@ -14,6 +15,47 @@ interface Evento {
 
 const STORAGE_KEY = "familyos-eventos";
 
+async function programarRecordatorio(evento: Evento) {
+  const eventDateTime = new Date(
+    `${evento.fecha}T${evento.hora}:00`
+  );
+
+  const respuesta = await fetch("/api/reminders/schedule", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      eventId: String(evento.id),
+      title: evento.titulo,
+      eventDateTime: eventDateTime.toISOString(),
+    }),
+  });
+
+  if (!respuesta.ok) {
+    throw new Error("No se pudo programar el recordatorio.");
+  }
+
+  return respuesta.json();
+}
+
+async function cancelarRecordatorio(id: number) {
+  const respuesta = await fetch("/api/reminders/schedule", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      eventId: String(id),
+      action: "cancel",
+    }),
+  });
+
+  if (!respuesta.ok) {
+    throw new Error("No se pudo cancelar el recordatorio.");
+  }
+}
+
 export default function AgendaPage() {
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [titulo, setTitulo] = useState("");
@@ -22,6 +64,7 @@ export default function AgendaPage() {
   const [descripcion, setDescripcion] = useState("");
   const [cargando, setCargando] = useState(true);
   const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
     try {
@@ -55,39 +98,50 @@ export default function AgendaPage() {
     setEditandoId(null);
   }
 
-  function guardarEvento() {
+  async function guardarEvento() {
     if (!titulo.trim() || !fecha || !hora) {
       alert("Completa el título, la fecha y la hora.");
       return;
     }
 
-    if (editandoId !== null) {
-      setEventos((anteriores) =>
-        anteriores.map((evento) =>
-          evento.id === editandoId
-            ? {
-                ...evento,
-                titulo: titulo.trim(),
-                fecha,
-                hora,
-                descripcion: descripcion.trim(),
-              }
-            : evento
-        )
-      );
-    } else {
-      const nuevoEvento: Evento = {
-        id: Date.now(),
-        titulo: titulo.trim(),
-        fecha,
-        hora,
-        descripcion: descripcion.trim(),
-      };
+    const fechaEvento = new Date(`${fecha}T${hora}:00`);
 
-      setEventos((anteriores) => [...anteriores, nuevoEvento]);
+    if (Number.isNaN(fechaEvento.getTime()) || fechaEvento <= new Date()) {
+      alert("Selecciona una fecha y hora futuras.");
+      return;
     }
 
-    limpiarFormulario();
+    const evento: Evento = {
+      id: editandoId ?? Date.now(),
+      titulo: titulo.trim(),
+      fecha,
+      hora,
+      descripcion: descripcion.trim(),
+    };
+
+    setGuardando(true);
+
+    try {
+      await programarRecordatorio(evento);
+
+      setEventos((anteriores) =>
+        editandoId !== null
+          ? anteriores.map((actual) =>
+              actual.id === editandoId ? evento : actual
+            )
+          : [...anteriores, evento]
+      );
+
+      limpiarFormulario();
+      alert("Evento guardado y recordatorio procesado.");
+    } catch (error) {
+      console.error("Error guardando evento:", error);
+      alert(
+        "No se pudo programar el recordatorio. El evento no se ha guardado."
+      );
+    } finally {
+      setGuardando(false);
+    }
   }
 
   function editarEvento(evento: Evento) {
@@ -100,17 +154,24 @@ export default function AgendaPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function eliminarEvento(id: number) {
+  async function eliminarEvento(id: number) {
     if (!window.confirm("¿Seguro que deseas eliminar este evento?")) {
       return;
     }
 
-    setEventos((anteriores) =>
-      anteriores.filter((evento) => evento.id !== id)
-    );
+    try {
+      await cancelarRecordatorio(id);
 
-    if (editandoId === id) {
-      limpiarFormulario();
+      setEventos((anteriores) =>
+        anteriores.filter((evento) => evento.id !== id)
+      );
+
+      if (editandoId === id) {
+        limpiarFormulario();
+      }
+    } catch (error) {
+      console.error("Error cancelando recordatorio:", error);
+      alert("No se pudo cancelar el recordatorio. Intenta nuevamente.");
     }
   }
 
@@ -120,7 +181,6 @@ export default function AgendaPage() {
 
   return (
     <main className="min-h-screen bg-slate-950 p-8 text-white">
-
       {/* ENCABEZADO */}
       <header className="mb-8">
         <h1 className="mb-4 text-3xl font-bold">
@@ -137,6 +197,10 @@ export default function AgendaPage() {
         <p className="mt-5 text-slate-400">
           Organiza tus citas y actividades.
         </p>
+
+        <div className="mt-5">
+          <ActivarNotificaciones />
+        </div>
       </header>
 
       {/* FORMULARIO */}
@@ -176,14 +240,20 @@ export default function AgendaPage() {
         <div className="flex flex-wrap gap-3">
           <button
             onClick={guardarEvento}
-            className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-500"
+            disabled={guardando}
+            className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-500 disabled:opacity-50"
           >
-            {editandoId !== null ? "Guardar cambios" : "Agregar evento"}
+            {guardando
+              ? "Guardando..."
+              : editandoId !== null
+                ? "Guardar cambios"
+                : "Agregar evento"}
           </button>
 
           {editandoId !== null && (
             <button
               onClick={limpiarFormulario}
+              disabled={guardando}
               className="rounded-lg bg-slate-700 px-5 py-3 hover:bg-slate-600"
             >
               Cancelar
@@ -245,7 +315,7 @@ export default function AgendaPage() {
           ))
         )}
       </section>
-
     </main>
   );
 }
+

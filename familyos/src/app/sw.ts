@@ -23,3 +23,44 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+
+self.addEventListener("push", (event: PushEvent) => {
+  let data = {
+    title: "FamilyOS",
+    body: "Tienes un recordatorio pendiente.",
+    url: "/agenda",
+  };
+
+  if (event.data) {
+    try {
+      data = {
+        ...data,
+        ...event.data.json(),
+      };
+    } catch {
+      console.error("No se pudo leer la notificación.");
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      data: {
+        url: data.url,
+      },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event: NotificationEvent) => {
+  event.notification.close();
+
+  const url = event.notification.data?.url || "/agenda";
+
+  event.waitUntil(
+    self.clients.openWindow(url)
+  );
+});
