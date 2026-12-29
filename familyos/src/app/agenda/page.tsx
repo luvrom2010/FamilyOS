@@ -1,352 +1,337 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import ActivarNotificaciones from "@/components/ActivarNotificaciones";
-import {
-  programarRecordatorio,
-  cancelarRecordatorio,
-} from "@/lib/pushNotifications";
 
-interface Evento {
-  id: number;
-  titulo: string;
-  fecha: string;
-  hora: string;
-  descripcion: string;
-}
+const modules = [
+  {
+    icon: "♥",
+    name: "Salud",
+    description: "Citas, fórmulas y medicamentos",
+    color: "text-pink-500",
+    bg: "bg-pink-500/10",
+  },
+  {
+    icon: "▤",
+    name: "Documentos",
+    description: "Archivos personales y familiares",
+    color: "text-blue-500",
+    bg: "bg-blue-500/10",
+  },
+  {
+    icon: "♧",
+    name: "Familia",
+    description: "Integrantes y perfiles",
+    color: "text-violet-500",
+    bg: "bg-violet-500/10",
+  },
+  {
+    icon: "↗",
+    name: "Automatizaciones",
+    description: "Procesos y tareas automáticas",
+    color: "text-teal-500",
+    bg: "bg-teal-500/10",
+  },
+];
 
-const STORAGE_KEY = "familyos-eventos";
-
-export default function AgendaPage() {
-  const [eventos, setEventos] = useState<Evento[]>([]);
-  const [titulo, setTitulo] = useState("");
-  const [fecha, setFecha] = useState("");
-  const [hora, setHora] = useState("");
-  const [descripcion, setDescripcion] = useState("");
-  const [cargando, setCargando] = useState(true);
-  const [editandoId, setEditandoId] = useState<number | null>(null);
-  const [guardando, setGuardando] = useState(false);
+export default function Home() {
+  const [darkMode, setDarkMode] = useState(true);
   const [menuAbierto, setMenuAbierto] = useState(false);
 
-  useEffect(() => {
-    try {
-      const guardados = localStorage.getItem(STORAGE_KEY);
-      if (guardados) {
-        const datos: unknown = JSON.parse(guardados);
-        if (Array.isArray(datos)) setEventos(datos);
+  const theme = darkMode
+    ? {
+        page: "bg-slate-950 text-white",
+        sidebar: "bg-slate-900 border-slate-800",
+        card: "bg-slate-900 border-slate-800",
+        secondary: "text-slate-400",
+        hover: "hover:bg-slate-800",
       }
-    } catch (error) {
-      console.error("Error al cargar eventos:", error);
-    } finally {
-      setCargando(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!cargando) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(eventos));
-    }
-  }, [eventos, cargando]);
-
-  function limpiarFormulario() {
-    setTitulo("");
-    setFecha("");
-    setHora("");
-    setDescripcion("");
-    setEditandoId(null);
-  }
-
-  async function guardarEvento() {
-    if (!titulo.trim() || !fecha || !hora) {
-      alert("Completa el título, la fecha y la hora.");
-      return;
-    }
-
-    const fechaEvento = new Date(`${fecha}T${hora}:00`);
-
-    if (Number.isNaN(fechaEvento.getTime()) || fechaEvento <= new Date()) {
-      alert("Selecciona una fecha y hora futuras.");
-      return;
-    }
-
-    const evento: Evento = {
-      id: editandoId ?? Date.now(),
-      titulo: titulo.trim(),
-      fecha,
-      hora,
-      descripcion: descripcion.trim(),
-    };
-
-    setGuardando(true);
-
-    try {
-      const resultado = await programarRecordatorio(evento);
-
-      setEventos((anteriores) =>
-        editandoId !== null
-          ? anteriores.map((actual) =>
-              actual.id === editandoId ? evento : actual
-            )
-          : [...anteriores, evento]
-      );
-
-      limpiarFormulario();
-
-      alert(
-        resultado.scheduled === false
-          ? "Evento guardado. Como faltan menos de 24 horas, no se programó una notificación."
-          : "¡Evento guardado! Tu recordatorio quedó programado para 24 horas antes."
-      );
-    } catch (error) {
-      console.error("Error guardando evento:", error);
-      alert(
-        error instanceof Error
-          ? error.message
-          : "No se pudo guardar el evento y programar su recordatorio."
-      );
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  function editarEvento(evento: Evento) {
-    setEditandoId(evento.id);
-    setTitulo(evento.titulo);
-    setFecha(evento.fecha);
-    setHora(evento.hora);
-    setDescripcion(evento.descripcion);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  async function eliminarEvento(id: number) {
-    if (!window.confirm("¿Seguro que deseas eliminar este evento?")) return;
-
-    try {
-      await cancelarRecordatorio(id);
-      setEventos((anteriores) =>
-        anteriores.filter((evento) => evento.id !== id)
-      );
-
-      if (editandoId === id) limpiarFormulario();
-      alert("Evento eliminado y recordatorio cancelado.");
-    } catch (error) {
-      console.error("Error cancelando recordatorio:", error);
-      alert(
-        error instanceof Error
-          ? error.message
-          : "No se pudo eliminar el evento."
-      );
-    }
-  }
-
-  const eventosOrdenados = [...eventos].sort((a, b) =>
-    `${a.fecha}T${a.hora}`.localeCompare(`${b.fecha}T${b.hora}`)
-  );
+    : {
+        page: "bg-slate-100 text-slate-900",
+        sidebar: "bg-white border-slate-200",
+        card: "bg-white border-slate-200",
+        secondary: "text-slate-500",
+        hover: "hover:bg-slate-100",
+      };
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
-      {menuAbierto && (
-        <button
-          aria-label="Cerrar menú"
-          onClick={() => setMenuAbierto(false)}
-          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
-        />
-      )}
+    <main className={`min-h-screen ${theme.page}`}>
+      <div className="flex min-h-screen">
 
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-slate-800 bg-slate-900 p-6 transition-transform duration-300 lg:hidden ${
-          menuAbierto ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="mb-10 flex items-center justify-between">
-          <h2 className="text-xl font-bold">FamilyOS</h2>
+        {/* FONDO DEL MENU MOVIL */}
+        {menuAbierto && (
           <button
-            onClick={() => setMenuAbierto(false)}
-            className="rounded-lg p-2 text-xl hover:bg-slate-800"
             aria-label="Cerrar menú"
-          >
-            ✕
-          </button>
-        </div>
-
-        <nav className="space-y-3">
-          <Link
-            href="/"
             onClick={() => setMenuAbierto(false)}
-            className="block rounded-xl px-4 py-3 text-slate-300 hover:bg-slate-800"
-          >
-            ▦ Página principal
-          </Link>
-          <Link
-            href="/agenda"
-            onClick={() => setMenuAbierto(false)}
-            className="block rounded-xl bg-violet-600 px-4 py-3 font-semibold"
-          >
-            ◷ Agenda
-          </Link>
-        </nav>
+            className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+          />
+        )}
 
-        <p className="mt-auto text-xs text-slate-500">
-          Tu espacio personal y familiar.
-        </p>
-      </aside>
-
-      <div className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
-        <header className="mb-8">
-          <div className="mb-6 flex items-center justify-between">
+        {/* MENU LATERAL MOVIL */}
+        <aside
+          className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r p-6 transition-transform duration-300 lg:hidden ${theme.sidebar} ${
+            menuAbierto ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <div className="mb-10 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-xl font-bold text-white">
+                F
+              </div>
+              <div>
+                <h2 className="text-xl font-bold">FamilyOS</h2>
+                <p className={`text-xs ${theme.secondary}`}>
+                  ORGANIZACIÓN PERSONAL
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setMenuAbierto(false)}
+              className={`rounded-lg p-2 text-xl ${theme.hover}`}
+              aria-label="Cerrar menú"
+            >
+              ✕
+            </button>
+          </div>
+
+          <p className={`mb-4 text-xs font-semibold uppercase ${theme.secondary}`}>
+            Principal
+          </p>
+
+          <nav className="space-y-2">
+            <Link
+              href="/"
+              onClick={() => setMenuAbierto(false)}
+              className="block rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-3 font-medium text-white"
+            >
+              ▦ Página Principal
+            </Link>
+
+            <Link
+              href="/agenda"
+              onClick={() => setMenuAbierto(false)}
+              className={`block rounded-xl px-4 py-3 transition ${theme.secondary} ${theme.hover}`}
+            >
+              ◷ Agenda
+            </Link>
+
+            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+              ♡ Salud
+            </div>
+
+            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+              ▤ Documentos
+            </div>
+
+            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+              ♧ Familia
+            </div>
+
+            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+              ↗ Automatizaciones
+            </div>
+          </nav>
+
+          <div className="mt-auto">
+            <div className={`rounded-xl border p-4 ${theme.card}`}>
+              <p className="font-semibold">FamilyOS</p>
+              <p className={`mt-1 text-xs ${theme.secondary}`}>
+                Tu espacio personal y familiar.
+              </p>
+              <p className="mt-3 text-xs text-violet-500">
+                Versión 0.1.0
+              </p>
+            </div>
+          </div>
+        </aside>
+
+        {/* MENU LATERAL PARA PC */}
+        <aside
+          className={`hidden w-64 shrink-0 border-r p-6 lg:flex lg:flex-col ${theme.sidebar}`}
+        >
+          <div className="mb-10 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-xl font-bold text-white">
+              F
+            </div>
+
+            <div>
+              <h1 className="text-xl font-bold">FamilyOS</h1>
+              <p className={`text-xs ${theme.secondary}`}>
+                ORGANIZACIÓN PERSONAL
+              </p>
+            </div>
+          </div>
+
+          <p className={`mb-4 text-xs font-semibold uppercase ${theme.secondary}`}>
+            Principal
+          </p>
+
+          <nav className="space-y-2">
+            <Link
+              href="/"
+              className="block rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-3 font-medium text-white"
+            >
+              ▦ Página Principal
+            </Link>
+
+            <Link
+              href="/agenda"
+              className={`block rounded-xl px-4 py-3 transition ${theme.secondary} ${theme.hover}`}
+            >
+              ◷ Agenda
+            </Link>
+
+            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+              ♡ Salud
+            </div>
+
+            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+              ▤ Documentos
+            </div>
+
+            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+              ♧ Familia
+            </div>
+
+            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+              ↗ Automatizaciones
+            </div>
+          </nav>
+
+          <div className="mt-auto">
+            <div className={`rounded-xl border p-4 ${theme.card}`}>
+              <p className="font-semibold">FamilyOS</p>
+              <p className={`mt-1 text-xs ${theme.secondary}`}>
+                Tu espacio personal y familiar.
+              </p>
+              <p className="mt-3 text-xs text-violet-500">
+                Versión 0.1.0
+              </p>
+            </div>
+          </div>
+        </aside>
+
+        {/* CONTENIDO PRINCIPAL */}
+        <section className="min-w-0 flex-1 p-4 sm:p-8 lg:p-10">
+
+          {/* HEADER */}
+          <header className="mb-10 flex items-center justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-3">
               <button
                 onClick={() => setMenuAbierto(true)}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xl hover:bg-slate-800 lg:hidden"
+                className={`rounded-xl border p-3 text-xl transition lg:hidden ${theme.card} ${theme.hover}`}
                 aria-label="Abrir menú"
                 aria-expanded={menuAbierto}
               >
                 ☰
               </button>
+
               <div>
-                <p className="text-xs text-slate-500">FAMILYOS / AGENDA</p>
-                <h1 className="text-2xl font-bold sm:text-3xl">
-                  Mi Agenda
-                </h1>
+                <p className={`text-xs sm:text-sm ${theme.secondary}`}>
+                  FAMILYOS / PRINCIPAL
+                </p>
+
+                <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
+                  Dashboard
+                </h2>
+
+                <p className={`mt-1 text-sm ${theme.secondary}`}>
+                  Bienvenido a tu centro de control.
+                </p>
               </div>
             </div>
 
-            <Link
-              href="/"
-              className="hidden rounded-lg bg-violet-600 px-4 py-2 font-semibold hover:bg-violet-500 sm:inline-block"
-            >
-              Dashboard
-            </Link>
-          </div>
-
-          <p className="text-sm text-slate-400">
-            Organiza tus citas y actividades.
-          </p>
-
-          <div className="mt-5">
-            <ActivarNotificaciones />
-          </div>
-        </header>
-
-        <section className="mb-8 w-full max-w-xl space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-6">
-          <h2 className="text-xl font-semibold">
-            {editandoId !== null ? "Editar evento" : "Nuevo evento"}
-          </h2>
-
-          <input
-            className="w-full min-w-0 rounded-lg bg-slate-800 p-3 text-base outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Título del evento"
-            value={titulo}
-            onChange={(e) => setTitulo(e.target.value)}
-          />
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="min-w-0 text-sm text-slate-400">
-              Fecha
-              <input
-                className="mt-2 w-full min-w-0 rounded-lg bg-slate-800 p-3 text-base text-white"
-                type="date"
-                value={fecha}
-                onChange={(e) => setFecha(e.target.value)}
-              />
-            </label>
-
-            <label className="min-w-0 text-sm text-slate-400">
-              Hora
-              <input
-                className="mt-2 w-full min-w-0 rounded-lg bg-slate-800 p-3 text-base text-white"
-                type="time"
-                value={hora}
-                onChange={(e) => setHora(e.target.value)}
-              />
-            </label>
-          </div>
-
-          <textarea
-            className="min-h-24 w-full rounded-lg bg-slate-800 p-3 text-base outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Descripción (opcional)"
-            value={descripcion}
-            onChange={(e) => setDescripcion(e.target.value)}
-          />
-
-          <div className="flex flex-col gap-3 sm:flex-row">
             <button
-              onClick={guardarEvento}
-              disabled={guardando}
-              className="w-full rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-500 disabled:opacity-50 sm:w-auto"
+              onClick={() => setDarkMode(!darkMode)}
+              className={`shrink-0 rounded-xl border px-3 py-3 text-xs transition sm:px-4 sm:text-sm ${theme.card} ${theme.hover}`}
+              aria-label="Cambiar apariencia"
             >
-              {guardando
-                ? "Guardando..."
-                : editandoId !== null
-                  ? "Guardar cambios"
-                  : "Agregar evento"}
+              {darkMode ? "☀️" : "🌙"}
+              <span className="hidden sm:inline">
+                {darkMode ? " Modo claro" : " Modo oscuro"}
+              </span>
             </button>
+          </header>
 
-            {editandoId !== null && (
-              <button
-                onClick={limpiarFormulario}
-                disabled={guardando}
-                className="w-full rounded-lg bg-slate-700 px-5 py-3 hover:bg-slate-600 disabled:opacity-50 sm:w-auto"
-              >
-                Cancelar
-              </button>
-            )}
+          {/* INDICADORES */}
+          <div className="mb-10 grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <article className={`rounded-2xl border p-5 sm:p-6 ${theme.card}`}>
+              <div className="flex items-center justify-between">
+                <p className={theme.secondary}>Citas próximas</p>
+                <span className="rounded-xl bg-blue-500/10 p-3 text-xl text-blue-500">
+                  ◷
+                </span>
+              </div>
+
+              <h3 className="mt-4 text-4xl font-bold">04</h3>
+              <p className={`mt-2 text-sm ${theme.secondary}`}>
+                Citas registradas de ejemplo
+              </p>
+            </article>
+
+            <article className={`rounded-2xl border p-5 sm:p-6 ${theme.card}`}>
+              <div className="flex items-center justify-between">
+                <p className={theme.secondary}>Tareas pendientes</p>
+                <span className="rounded-xl bg-violet-500/10 p-3 text-xl text-violet-500">
+                  ✓
+                </span>
+              </div>
+
+              <h3 className="mt-4 text-4xl font-bold">03</h3>
+              <p className={`mt-2 text-sm ${theme.secondary}`}>
+                Actividades por completar
+              </p>
+            </article>
           </div>
-        </section>
 
-        <section className="w-full max-w-xl space-y-4">
-          <h2 className="text-xl font-semibold">
-            Mis eventos ({eventos.length})
-          </h2>
+          {/* MODULOS */}
+          <div className="mb-6">
+            <h3 className="text-xl font-bold">
+              Módulos de gestión
+            </h3>
 
-          {cargando ? (
-            <p className="text-slate-400">Cargando eventos...</p>
-          ) : eventosOrdenados.length === 0 ? (
-            <p className="text-slate-400">Todavía no tienes eventos.</p>
-          ) : (
-            eventosOrdenados.map((evento) => (
+            <p className={`mt-1 text-sm ${theme.secondary}`}>
+              Opciones de organización personal
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {modules.map((module) => (
               <article
-                key={evento.id}
-                className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-5"
+                key={module.name}
+                className={`rounded-2xl border p-5 transition hover:-translate-y-1 sm:p-6 ${theme.card}`}
               >
-                <h3 className="break-words text-lg font-bold">
-                  {evento.titulo}
-                </h3>
+                <div className={`mb-5 flex h-12 w-12 items-center justify-center rounded-xl text-2xl ${module.bg} ${module.color}`}>
+                  {module.icon}
+                </div>
 
-                <p className="mt-1 text-sm text-slate-300">
-                  {evento.fecha} · {evento.hora}
+                <h4 className="font-semibold">
+                  {module.name}
+                </h4>
+
+                <p className={`mt-2 text-sm leading-6 ${theme.secondary}`}>
+                  {module.description}
                 </p>
 
-                {evento.descripcion && (
-                  <p className="my-2 break-words text-sm text-slate-400">
-                    {evento.descripcion}
-                  </p>
-                )}
-
-                <div className="mt-4 flex gap-5">
-                  <button
-                    onClick={() => editarEvento(evento)}
-                    className="text-sm font-medium text-blue-400 hover:text-blue-300"
-                  >
-                    Editar
-                  </button>
-
-                  <button
-                    onClick={() => eliminarEvento(evento.id)}
-                    className="text-sm font-medium text-red-400 hover:text-red-300"
-                  >
-                    Eliminar
-                  </button>
-                </div>
+                <p className="mt-5 text-sm font-medium text-violet-500">
+                  Próximamente →
+                </p>
               </article>
-            ))
-          )}
+            ))}
+          </div>
+
+          {/* PIE DE PAGINA */}
+          <footer className={`mt-12 border-t pt-6 text-center text-xs ${theme.secondary} ${darkMode ? "border-slate-800" : "border-slate-200"}`}>
+            FamilyOS © 2026 · Sistema de gestión personal
+          </footer>
+
         </section>
       </div>
     </main>
   );
 }
+
 
 
