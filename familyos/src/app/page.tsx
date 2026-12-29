@@ -37,6 +37,7 @@ const modules = [
 
 export default function Home() {
   const [darkMode, setDarkMode] = useState(true);
+  const [menuAbierto, setMenuAbierto] = useState(false);
 
   const theme = darkMode
     ? {
@@ -54,78 +55,114 @@ export default function Home() {
         hover: "hover:bg-slate-100",
       };
 
+  const cerrarMenu = () => setMenuAbierto(false);
+
+  const contenidoSidebar = (
+    <>
+      <div className="mb-10 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-xl font-bold text-white">
+            F
+          </div>
+
+          <div>
+            <h1 className="text-xl font-bold">FamilyOS</h1>
+            <p className={`text-xs ${theme.secondary}`}>
+              ORGANIZACIÓN PERSONAL
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={cerrarMenu}
+          className="rounded-lg p-2 text-xl lg:hidden"
+          aria-label="Cerrar menú"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p className={`mb-4 text-xs font-semibold uppercase ${theme.secondary}`}>
+        Principal
+      </p>
+
+      <nav className="space-y-2">
+        <Link
+          href="/"
+          onClick={cerrarMenu}
+          className="block rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-3 font-medium text-white"
+        >
+          ▦ Página Principal
+        </Link>
+
+        <Link
+          href="/agenda"
+          onClick={cerrarMenu}
+          className={`block rounded-xl px-4 py-3 transition ${theme.secondary} ${theme.hover}`}
+        >
+          ◷ Agenda
+        </Link>
+
+        <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+          ♡ Salud
+        </div>
+
+        <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+          ▤ Documentos
+        </div>
+
+        <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+          ♧ Familia
+        </div>
+
+        <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
+          ↗ Automatizaciones
+        </div>
+      </nav>
+
+      <div className="mt-auto pt-8">
+        <div className={`rounded-xl border p-4 ${theme.card}`}>
+          <p className="font-semibold">FamilyOS</p>
+
+          <p className={`mt-1 text-xs ${theme.secondary}`}>
+            Tu espacio personal y familiar.
+          </p>
+
+          <p className="mt-3 text-xs text-violet-500">
+            Versión 0.1.0
+          </p>
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <main className={`min-h-screen ${theme.page}`}>
       <div className="flex min-h-screen">
 
-        {/* SIDEBAR */}
+        {/* MENU PARA COMPUTADOR */}
         <aside
           className={`hidden w-64 shrink-0 border-r p-6 lg:flex lg:flex-col ${theme.sidebar}`}
         >
-          <div className="mb-10 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-xl font-bold text-white">
-              F
-            </div>
+          {contenidoSidebar}
+        </aside>
 
-            <div>
-              <h1 className="text-xl font-bold">FamilyOS</h1>
-              <p className={`text-xs ${theme.secondary}`}>
-                ORGANIZACIÓN PERSONAL
-              </p>
-            </div>
-          </div>
+        {/* FONDO OSCURO DEL MENU MOVIL */}
+        {menuAbierto && (
+          <button
+            onClick={cerrarMenu}
+            aria-label="Cerrar menú"
+            className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+          />
+        )}
 
-          <p className={`mb-4 text-xs font-semibold uppercase ${theme.secondary}`}>
-            Principal
-          </p>
-
-          <nav className="space-y-2">
-
-            <Link
-              href="/"
-              className="block rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-3 font-medium text-white"
-            >
-              ▦ Página Principal
-            </Link>
-
-            <Link
-              href="/agenda"
-              className={`block rounded-xl px-4 py-3 transition ${theme.secondary} ${theme.hover}`}
-            >
-              ◷ Agenda
-            </Link>
-
-            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
-              ♡ Salud
-            </div>
-
-            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
-              ▤ Documentos
-            </div>
-
-            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
-              ♧ Familia
-            </div>
-
-            <div className={`rounded-xl px-4 py-3 ${theme.secondary} ${theme.hover}`}>
-              ↗ Automatizaciones
-            </div>
-
-          </nav>
-
-          <div className="mt-auto">
-            <div className={`rounded-xl border p-4 ${theme.card}`}>
-              <p className="font-semibold">FamilyOS</p>
-
-              <p className={`mt-1 text-xs ${theme.secondary}`}>
-                Tu espacio personal y familiar.
-              </p>
-
-              <p className="mt-3 text-xs text-violet-500">
-                Versión 0.1.0
-              </p>
-            </div>
-          </div>
+        {/* MENU LATERAL MOVIL */}
+        <aside
+          className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r p-6 shadow-2xl transition-transform duration-300 lg:hidden ${
+            theme.sidebar
+          } ${menuAbierto ? "translate-x-0" : "-translate-x-full"}`}
+        >
+          {contenidoSidebar}
         </aside>
 
         {/* CONTENIDO PRINCIPAL */}
@@ -133,23 +170,34 @@ export default function Home() {
 
           {/* HEADER */}
           <header className="mb-10 flex items-center justify-between gap-4">
-            <div>
-              <p className={`text-sm ${theme.secondary}`}>
-                FAMILYOS / PRINCIPAL
-              </p>
 
-              <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
-                Dashboard
-              </h2>
+            <div className="flex items-start gap-3">
+              <button
+                onClick={() => setMenuAbierto(true)}
+                className={`mt-1 rounded-xl border p-3 text-xl transition lg:hidden ${theme.card} ${theme.hover}`}
+                aria-label="Abrir menú"
+              >
+                ☰
+              </button>
 
-              <p className={`mt-1 text-sm ${theme.secondary}`}>
-                Bienvenido a tu centro de control.
-              </p>
+              <div>
+                <p className={`text-sm ${theme.secondary}`}>
+                  FAMILYOS / PRINCIPAL
+                </p>
+
+                <h2 className="mt-2 text-2xl font-bold sm:text-3xl">
+                  Dashboard
+                </h2>
+
+                <p className={`mt-1 text-sm ${theme.secondary}`}>
+                  Bienvenido a tu centro de control.
+                </p>
+              </div>
             </div>
 
             <button
               onClick={() => setDarkMode(!darkMode)}
-              className={`rounded-xl border px-4 py-3 text-sm transition ${theme.card} ${theme.hover}`}
+              className={`rounded-xl border px-3 py-3 text-sm transition sm:px-4 ${theme.card} ${theme.hover}`}
               aria-label="Cambiar apariencia"
             >
               {darkMode ? "☀️ Modo claro" : "🌙 Modo oscuro"}
@@ -241,3 +289,4 @@ export default function Home() {
     </main>
   );
 }
+
