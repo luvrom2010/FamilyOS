@@ -4,6 +4,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import ActivarNotificaciones from "@/components/ActivarNotificaciones";
+import {
+  programarRecordatorio,
+  cancelarRecordatorio,
+} from "@/lib/pushNotifications";
 
 interface Evento {
   id: number;
@@ -14,47 +18,6 @@ interface Evento {
 }
 
 const STORAGE_KEY = "familyos-eventos";
-
-async function programarRecordatorio(evento: Evento) {
-  const eventDateTime = new Date(
-    `${evento.fecha}T${evento.hora}:00`
-  );
-
-  const respuesta = await fetch("/api/reminders/schedule", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      eventId: String(evento.id),
-      title: evento.titulo,
-      eventDateTime: eventDateTime.toISOString(),
-    }),
-  });
-
-  if (!respuesta.ok) {
-    throw new Error("No se pudo programar el recordatorio.");
-  }
-
-  return respuesta.json();
-}
-
-async function cancelarRecordatorio(id: number) {
-  const respuesta = await fetch("/api/reminders/schedule", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      eventId: String(id),
-      action: "cancel",
-    }),
-  });
-
-  if (!respuesta.ok) {
-    throw new Error("No se pudo cancelar el recordatorio.");
-  }
-}
 
 export default function AgendaPage() {
   const [eventos, setEventos] = useState<Evento[]>([]);
@@ -106,7 +69,10 @@ export default function AgendaPage() {
 
     const fechaEvento = new Date(`${fecha}T${hora}:00`);
 
-    if (Number.isNaN(fechaEvento.getTime()) || fechaEvento <= new Date()) {
+    if (
+      Number.isNaN(fechaEvento.getTime()) ||
+      fechaEvento <= new Date()
+    ) {
       alert("Selecciona una fecha y hora futuras.");
       return;
     }
@@ -122,7 +88,7 @@ export default function AgendaPage() {
     setGuardando(true);
 
     try {
-      await programarRecordatorio(evento);
+      const resultado = await programarRecordatorio(evento);
 
       setEventos((anteriores) =>
         editandoId !== null
@@ -133,11 +99,23 @@ export default function AgendaPage() {
       );
 
       limpiarFormulario();
-      alert("Evento guardado y recordatorio procesado.");
+
+      if (resultado.scheduled === false) {
+        alert(
+          "Evento guardado. Como faltan menos de 24 horas, no se programó una notificación."
+        );
+      } else {
+        alert(
+          "¡Evento guardado! Tu recordatorio quedó programado para 24 horas antes."
+        );
+      }
     } catch (error) {
       console.error("Error guardando evento:", error);
+
       alert(
-        "No se pudo programar el recordatorio. El evento no se ha guardado."
+        error instanceof Error
+          ? error.message
+          : "No se pudo guardar el evento y programar su recordatorio."
       );
     } finally {
       setGuardando(false);
@@ -169,9 +147,16 @@ export default function AgendaPage() {
       if (editandoId === id) {
         limpiarFormulario();
       }
+
+      alert("Evento eliminado y recordatorio cancelado.");
     } catch (error) {
       console.error("Error cancelando recordatorio:", error);
-      alert("No se pudo cancelar el recordatorio. Intenta nuevamente.");
+
+      alert(
+        error instanceof Error
+          ? error.message
+          : "No se pudo eliminar el evento."
+      );
     }
   }
 
@@ -181,7 +166,6 @@ export default function AgendaPage() {
 
   return (
     <main className="min-h-screen bg-slate-950 p-8 text-white">
-      {/* ENCABEZADO */}
       <header className="mb-8">
         <h1 className="mb-4 text-3xl font-bold">
           Mi Agenda
@@ -203,7 +187,6 @@ export default function AgendaPage() {
         </div>
       </header>
 
-      {/* FORMULARIO */}
       <section className="mb-8 max-w-xl space-y-4 rounded-xl bg-slate-900 p-6">
         <h2 className="text-xl font-semibold">
           {editandoId !== null ? "Editar evento" : "Nuevo evento"}
@@ -254,7 +237,7 @@ export default function AgendaPage() {
             <button
               onClick={limpiarFormulario}
               disabled={guardando}
-              className="rounded-lg bg-slate-700 px-5 py-3 hover:bg-slate-600"
+              className="rounded-lg bg-slate-700 px-5 py-3 hover:bg-slate-600 disabled:opacity-50"
             >
               Cancelar
             </button>
@@ -262,7 +245,6 @@ export default function AgendaPage() {
         </div>
       </section>
 
-      {/* LISTA DE EVENTOS */}
       <section className="max-w-xl space-y-4">
         <h2 className="text-xl font-semibold">
           Mis eventos ({eventos.length})
@@ -318,4 +300,5 @@ export default function AgendaPage() {
     </main>
   );
 }
+
 
